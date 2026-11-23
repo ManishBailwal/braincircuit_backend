@@ -32,17 +32,17 @@ enum MessageRole {
 //////////////////////////////////////////////////////
 
 model User {
-  id          String      @id @default(cuid())
+  id String @id @default(cuid())
 
-  name        String
-  email       String      @unique
-  password    String
+  name     String
+  email    String @unique
+  password String
 
-  documents   Document[]
-  chats       Chat[]
+  documents Document[]
+  chats     Chat[]
 
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("users")
 }
@@ -51,34 +51,33 @@ model User {
 // DOCUMENT
 //////////////////////////////////////////////////////
 model Document {
-  id            String            @id @default(cuid())
+  id String @id @default(cuid())
 
-  fileName      String            @map("file_name")
-  originalName  String            @map("original_name")
-  filePath      String            @map("file_path")
-  mimeType      String            @map("mime_type")
-  fileSize      Int               @map("file_size")
+  fileName     String @map("file_name")
+  originalName String @map("original_name")
+  filePath     String @map("file_path")
+  mimeType     String @map("mime_type")
+  fileSize     Int    @map("file_size")
 
-  source        DocumentSource    @default(PDF)
-  status        DocumentStatus    @default(UPLOADING)
+  source DocumentSource @default(PDF)
+  status DocumentStatus @default(UPLOADING)
 
   /// Future metadata (pages, author, title, language, etc.)
-  metadata      Json?
+  metadata Json?
 
-  processedAt   DateTime?         @map("processed_at")
+  processedAt DateTime? @map("processed_at")
 
-  userId        String            @map("user_id")
-  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  chunks        Chunk[]
+  chunks Chunk[]
 
-  createdAt     DateTime          @default(now()) @map("created_at")
-  updatedAt     DateTime          @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([userId])
   @@index([status])
   @@index([userId, status])
-
   @@map("documents")
 }
 
@@ -87,25 +86,21 @@ model Document {
 //////////////////////////////////////////////////////
 
 model Chunk {
-  id            String      @id @default(cuid())
+  id String @id @default(cuid())
 
-  chunkIndex    Int         @map("chunk_index")
+  chunkIndex Int    @map("chunk_index")
+  tokenCount Int?   @map("token_count")
+  content    String @db.Text
 
-  tokenCount Int? @map("token_count")
+  documentId String                      @map("document_id")
+  embedding  Unsupported("vector(768)")?
 
-  content       String      @db.Text
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
 
-  // Add after enabling pgvector
-  // embedding Unsupported("vector(768)")
+  createdAt DateTime @default(now()) @map("created_at")
 
-  documentId    String      @map("document_id")
-  document      Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
-  createdAt     DateTime    @default(now()) @map("created_at")
-
-  @@index([documentId])
   @@unique([documentId, chunkIndex])
-
+  @@index([documentId])
   @@map("chunks")
 }
 
@@ -114,22 +109,21 @@ model Chunk {
 //////////////////////////////////////////////////////
 
 model Chat {
-  id            String      @id @default(cuid())
+  id String @id @default(cuid())
 
-  title         String?
+  title String?
 
-  isActive      Boolean     @default(true) @map("is_active")
+  isActive Boolean @default(true) @map("is_active")
 
-  userId        String      @map("user_id")
-  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  messages      Message[]
+  messages Message[]
 
-  createdAt     DateTime    @default(now()) @map("created_at")
-  updatedAt     DateTime    @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([userId])
-
   @@map("chats")
 }
 
@@ -138,20 +132,19 @@ model Chat {
 //////////////////////////////////////////////////////
 
 model Message {
-  id            String       @id @default(cuid())
+  id String @id @default(cuid())
 
-  role          MessageRole
+  role MessageRole
 
-  content       String       @db.Text
+  content String @db.Text
 
-  isEdited      Boolean      @default(false) @map("is_edited")
+  isEdited Boolean @default(false) @map("is_edited")
 
-  chatId        String       @map("chat_id")
-  chat          Chat         @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  chatId String @map("chat_id")
+  chat   Chat   @relation(fields: [chatId], references: [id], onDelete: Cascade)
 
-  createdAt     DateTime     @default(now()) @map("created_at")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@index([chatId])
-
   @@map("messages")
 }
